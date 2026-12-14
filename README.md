@@ -35,6 +35,24 @@ ADPCM 多重再生ドライバ PCM8A.X の trap #2 サービスを呼び出す
 使い方: PCM8A.X を常駐させ、xb.cnf / kob.cnf に `FUNC=PCM8A`
 を追加してください。詳細はマニュアル参照。
 
+### net/ — NET.FNC
+
+TCP/IP ドライバ (計測技研 inetd.x 互換 API。イーサネット
+じょい君用 joynetd.x 等) を呼び出す外部関数。v0.3、実機検証済み。
+関数は tientry() / ticall() / ticallv() の 3 つで、ドライバの
+全コマンドを汎用的に呼び出します。
+
+- `NET.FNC` — 本体
+- `netfnc.c` — ソース
+- `NETFNC-REF.txt` — リファレンスマニュアル (UTF-8)
+- `NETFNC-REF_sjis.txt` — マニュアル (Shift_JIS、実機用)
+- `netfnc_test.bas` — 動作確認プログラム
+- `ntpsync.bas` — SNTP 時刻同期サンプル (実機検証済み)
+- `httpget.bas` — HTTP GET サンプル (実機検証済み)
+
+使い方: TCP/IP ドライバを常駐させ、xb.cnf / kob.cnf に
+`FUNC=NET` を追加してください。詳細はマニュアル参照。
+
 ## ビルド
 
 ソースは HAS060.X + hlk301.x でアセンブル・リンクします。
