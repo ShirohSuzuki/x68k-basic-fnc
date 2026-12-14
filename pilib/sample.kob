@@ -1,0 +1,46 @@
+str fn=""
+int size, pitch=0, fs=12
+dim char dbuf(65535)
+if pi_entry()=0 then print "PIlib.x ‚ªí’“‚µ‚Ä‚¢‚Ü‚¹‚ñ" : exit()
+WindowSimpleOpen(0, WINX, WINY, fs*20, fs*2, 0)
+end
+
+func Eredraw(wno)
+	DrawClear( wno, 1 )
+	DrawSymbol( wno, 0, 0, "FILE  "+fn+space$(100),,fs )
+	DrawSymbol( wno, 0,fs, "PITCH "+itoa(pitch)+space$(100),,fs )
+endfunc
+
+func Ekey(wno)
+	switch info_KeyCode
+	case 27:    /* ESC
+		exit() : break
+	case 32:    /* SPACE: Ä”­‰¹
+		if fn="" then break
+		pi_pcm8pp_play(dbuf, 1, &h2800+3, size, 15600*256*pow(1.059463094,pitch))
+		break
+	case 32793: /* [UP]: ”¼‰¹ã‚°
+		pitch=pitch+1
+		pi_pcm8pp_status(1, &h2800+3, 15600*256*pow(1.059463094,pitch))
+		WindowRedraw( wno )
+		break
+	case 32796: /* [DOWN]: ”¼‰¹‰º‚°
+		pitch=pitch-1
+		pi_pcm8pp_status(1, &h2800+3, 15600*256*pow(1.059463094,pitch))
+		WindowRedraw( wno )
+		break
+	endswitch
+endfunc
+
+func Euser(wno)
+	int fp
+	GetUserString(fn)
+	fp = fopen(fn, "r")
+	size = fseek(fp, 0, 2) : fseek(fp, 0, 0)
+	if size>65535 then size=65535
+	fread(dbuf, size, fp)
+	fclose(fp)
+	pi_pcm_upload(dbuf, size)
+	pi_pcm8pp_play(dbuf, 1, &h2800+3, size, 15600*256)
+	WindowRedraw( wno )
+endfunc

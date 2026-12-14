@@ -1,0 +1,77 @@
+PILIB.FNC 修正記録 (2026-12-14)
+
+■ 検証手順
+1. fdef.h を PILIB.FNC バイナリから復元
+   par1=6, par2=16, par3=26, par4=36, par5=46
+   int_omt=$0082, int_val=$0002, int_ret=$8001
+2. 無修正 PILIB.s を HAS060.X + hlk301.x (run68) で再ビルド
+   → 送付された PILIB.FNC とバイト単位で完全一致 (868 bytes)
+   fdef.h 復元とツールチェーンの正しさを確認
+3. 下記5行を修正して再ビルド
+   → サイズ不変 (868 bytes)、差分は変位バイト5箇所のみ
+
+■ 変更箇所 (行番号は修正前後とも同じ。インプレース修正)
+151行 e_pi_fil: move.w par1+6(sp),d1 → move.w par1+8(sp),d1
+157行 e_pi_rev: move.w par1+6(sp),d1 → move.w par1+8(sp),d1
+161行 e_pi_cho: move.w par1+6(sp),d1 → move.w par1+8(sp),d1
+166行 e_pi_reg: move.b par1+6(sp),d1 → move.b par1+9(sp),d1
+167行 e_pi_reg: move.b par2+6(sp),d2 → move.b par2+9(sp),d2
+
+■ 理由
+引数スロットは {型ワード + 8バイト値} の10バイトで、int 値は
+sp+12 (par1+6) のロングワードに入る。word 読みは下位ワードの
+sp+14 (par1+8)、byte 読みは最下位バイトの sp+15 (par1+9) が正しい。
+修正前は上位ワード/最上位バイトを読んでおり、通常の値では 0 が
+渡っていた。付属 DOSFNC.FNC の drvctrl も move.w 14(sp),d1。
+
+■ バイナリ差分 (ファイルオフセット: 旧 → 新)
+0x021f: 0c → 0e   (e_pi_fil 変位 sp+12 → sp+14)
+0x022f: 0c → 0e   (e_pi_rev)
+0x0237: 0c → 0e   (e_pi_cho)
+0x0243: 0c → 0f   (e_pi_reg 第1引数 sp+12 → sp+15)
+0x0247: 16 → 19   (e_pi_reg 第2引数 sp+22 → sp+25)
+
+■ 未確認 (PIlib 仕様依存。今回は変更していない)
+- pi_fil/pi_rev/pi_cho が d1.w 期待か d1.l 期待か
+- pi_reg が d1.b/d2.b 期待か
+- pi_pcm8pp_status 第3引数が d3 (d2 でない) こと
+- pi_pcm_upload のデータポインタが a0 (他は a1) であること
+- 引数なし6関数の [0x0082, 0x8001] 宣言
+- PIlib 未常駐時の trap #5 対策 (存在確認関数) の要否
+
+■ 追記 (2026-12-14, PILIB021 の pilib.x 逆アセンブルで仕様確認)
+trap #5 ハンドラ (text+0x90) は d0 下位バイト < 26 で分岐、
+チャンネルは d0 上位ワード。未確認だった点は全て現状で正しい:
+- pi_fil (cmd 2): and.w #1,d1 → d1.w 期待。修正 (par1+8) が正解
+- pi_rev (cmd 3): and.w #15,d1 → d1.w 期待。修正が正解
+- pi_cho (cmd 0x15): and.w #7,d1 → d1.w 期待。修正が正解
+- pi_reg (cmd 5): cmp.b / move.b d1->0xe90001, d2->0xe90003
+  → d1.b/d2.b 期待。修正 (par1+9/par2+9) が正解
+- pi_pcm8pp_status (cmd 0x13): d1=mode, d3=freq → d3 で正しい
+- pi_pcm_upload (cmd 4): a0=data, d1=size → a0 で正しい
+- pi_pcm_play (cmd 9): a1=data, d1.w=mode, d2=size
+- pi_pcm8_play (cmd 0xa): a1=data, d1=mode, d2=size
+- pi_pcm8pp_play (cmd 0xe): a1=data, d1=mode, d2=size, d3=freq
+- pi_mid_out (cmd 6): d1.l
+- 戻り値 d0 は全コマンド 0 (cmd 0x0d のみロック状態を返す)
+- レジスタ破壊は d0-d2/a0-a1 程度 (d3/d4/d7 は保存される)
+- 常駐判定: text 先頭に "PI68KEXT_" 署名、ハンドラは text+0x90、
+  trap #5/#6 ベクタがハンドラを指す。旧ベクタは $A/$E に保存
+- 未ラップのコマンド: 0x0b/0x0c/0x0d ロック設定/解除/取得、
+  0x11 キャッシュ読み込み、0x17 レジスタ一括書き込み
+  (a0=reg/data ペア列, d1=個数)、0x14/0x18/0x19
+
+■ 追加修正 (2026-12-14, 23関数版)
+新規6関数を追加 (既存17関数は末尾追加のため番号不変):
+- pi_entry: trap #5 ベクタ - $90 の署名 "PI68KEXT_" 照合、
+  常駐で1、未常駐で0。trap を呼ばないので未常駐でも安全。
+  パラメータ宣言は [int_ret] のみ (引数なし)
+- pi_lock(n): cmd $0b、d1.w。pi_unlock(): cmd $0c。
+  pi_lock_status(): cmd $0d、戻り d0.w をマスクして FAC へ
+  (ハンドラが move.w で返すため上位ワードにコマンド番号が残る)
+- pi_pcm_cache(ary,size): cmd $11、a0=data、d1=size
+- pi_regs(ary,count): cmd $17、a0=(reg,data)ペア列、d1=個数
+未対応のまま: cmd $14 (転送系)、$18/$19 (アレイチェーン系発音と推定)
+サイズ 868 -> 1144 bytes。マニュアル PILIB_manual_20261214.txt 作成。
+実機確認完了 (2026-12-14): pi_entry、ロック往復 (pitest.bas)、
+pi_fil/pi_rev/pi_cho の効き、サンプル (upload/play/pitch) 全て OK。

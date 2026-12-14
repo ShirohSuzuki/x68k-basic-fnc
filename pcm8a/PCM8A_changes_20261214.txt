@@ -1,0 +1,53 @@
+PCM8A.FNC 修正記録 (2026-12-14)
+
+■ 検証手順
+1. fdef.h を PCM8A.FNC バイナリから復元
+   par1=6, par2=16, par3=26, par4=36, par5=46
+   char_val=$0004, int_omt=$0082, int_val=$0002, int_ret=$8001
+2. 無修正 PCM8A.s を HAS060.X + hlk301.x (run68) で再ビルド
+   (doscall.mac / iocscall.mac / fefunc.h は手元のものを使用)
+   → 送付された PCM8A.FNC とバイト単位で完全一致 (1500 bytes)
+3. 下記を修正して再ビルド → 1512 bytes
+
+■ 根拠
+引数スロットは {型ワード + 8バイト値} の10バイトで、int 値は
+sp+12 (par1+6) のロングワード、word は下位ワード sp+14
+(par1+8)、char は最下位バイト sp+15 (par1+9) に入る。
+ぺけ-BASIC 標準関数ソース (XBFUNC.HAS) も move.b par1+9(sp)、
+move.w par1+8(sp) で読んでいる。修正前は char/word 引数を
+parN+6(sp) で読んでおり、上位ワード/最上位バイト (通常 0) が
+渡っていた。PCM8 系 (long 引数のみ) は影響なし。
+
+■ 変更箇所 (行番号は修正前。clr.w 挿入で以降は繰り下がる)
+word 読み par1+6 -> par1+8:
+  273行 e_p8_mpcm_key_on:  move.w par1+8(sp),d0
+  278行 e_p8_mpcm_key_off: move.w par1+8(sp),d0
+  300行 e_p8_mpcm_pitch:   move.w par2+8(sp),d1
+byte 読み parN+6 -> parN+9:
+  284行 e_p8_mpcm_register_data: add.b par1+9(sp),d0
+  292/294行 e_p8_mpcm_frequency: move.b par1+9/par2+9
+  299行 e_p8_mpcm_pitch:         add.b par1+9(sp),d0
+  305/307行 e_p8_mpcm_vol:       move.b par1+9/par2+9
+  311/313行 e_p8_mpcm_pan:       move.b par1+9/par2+9
+  317/319行 e_p8_mpcm_type:      move.b par1+9/par2+9
+  323/325行 e_p8_mpcm_key_off_mode: move.b par1+9/par2+9
+  329行 e_p8_mpcm_se_play:       move.b par1+9(sp),d0
+  338行 e_p8_mpcm_se_stop:       move.b par1+9(sp),d0
+clr.w d0 挿入 (move.b 前。d0 上位バイトのゴミがコマンド番号に
+混ざる対策。frequency/vol には元からあった):
+  旧311行 pan / 旧317行 type / 旧323行 key_off_mode /
+  旧329行 se_play / 旧338行 se_stop の直前
+
+■ 仕様確認 (kg68k/pcm8a ソース逆引き)
+- trap #2: d0.w 下位ニブル=チャンネル、$00 発音 / $70 モード変更 /
+  $80 長さ / $90 モード / $a0 アドレス / $b0 一時停止 / $c0 再開、
+  $0100 全終了 / $0101 全一時停止 / $0102 解除 / $0103 停止 /
+  $0104 動作、$01f8 システム情報設定 / $01f9 取得 /
+  $01fa ステータス / $01fc 多重・単音設定
+- MPCM ($2000〜): key 0-15、255=全キー。$00 KEY ON / $01 KEY OFF /
+  $02 データ登録 / $03 周波数 (d1.b) / $04 音程 (d1.w) / $05 音量 /
+  $06 PAN / $07 種類 / $08 KEY OFF モード / $10 効果音再生 /
+  $13 効果音停止。$a002 初期化 / $a005 音量テーブル /
+  $a006 効果音発声数
+- p8_check: IOCS _ADPCMMOD に d1='PCMA' で 102 (v1.02) が返る
+- 未対応: アレイチェーン ($001x/$002x、効果音 $11xx/$12xx)
