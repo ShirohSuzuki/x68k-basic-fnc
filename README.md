@@ -1,15 +1,38 @@
 # x68k-basic-fnc
 
-ぺけ-BASIC / Ko-BASIC 用の外部関数 (.FNC) 集です。
+X68000 のぺけ-BASIC / Ko-BASIC 用の外部関数 (.FNC) 集です。
 X-BASIC 系共通の .FNC 形式なので、ぺけ-BASIC でも Ko-BASIC でも
 同じファイルが使えます。
+
+常駐ドライバやライブラリの機能を、BASIC から関数呼び出しの
+形で使えるようにするラッパーです。
+
+| フォルダ | 関数ファイル | 対象 | 関数数 | 状態 |
+|---|---|---|---|---|
+| `pilib/` | PILIB.FNC | ras68k-ext / PIlib.x | 23 | 実機確認済み |
+| `pcm8a/` | PCM8A.FNC | PCM8A.X (MPCM 含む) | 31 | 実機確認中 |
+| `net/` | NET.FNC | TCP/IP ドライバ (joynetd.x 等) | 3 | 実機検証済み |
+
+## 使い方 (共通)
+
+1. 対象のドライバ/ライブラリを常駐させる
+2. .FNC ファイルを BASIC のディレクトリに置く
+3. xb.cnf (ぺけ-BASIC) / kob.cnf (Ko-BASIC) に `FUNC=名前` を追加する
+   (例: `FUNC=PILIB`)
+4. BASIC プログラムから関数を呼ぶ
+
+各関数の詳細はフォルダ内のマニュアルを参照してください。
+マニュアルは UTF-8 版と、実機で読める Shift_JIS 版の両方を
+入れています。
 
 ## 内容
 
 ### pilib/ — PILIB.FNC
 
 ras68k-ext (X68000 拡張サウンドインターフェース) のサポート
-ライブラリ PIlib.x を呼び出す外部関数。23 関数。
+ライブラリ PIlib.x を呼び出す外部関数。PSG / SCC / OPLL / OPM /
+MSM6258 / PCM 再生、フィルタ・リバーブ・コーラス、ロック制御
+などを BASIC から操作できます。
 
 - `PILIB.FNC` — 本体
 - `PILIB.s` / `fdef.h` — ソース
@@ -18,13 +41,14 @@ ras68k-ext (X68000 拡張サウンドインターフェース) のサポート
 - `sample.kob` — Ko-BASIC サンプル (実機確認済み)
 - `pitest.bas` — ぺけ-BASIC 動作確認プログラム
 
-使い方: PIlib.x を常駐させ、xb.cnf / kob.cnf に `FUNC=PILIB`
-を追加してください。詳細はマニュアル参照。
+必要環境: ras68k-ext + PIlib.x 常駐。
+配布元: http://opmregisters.web.fc2.com/ras68k/
 
 ### pcm8a/ — PCM8A.FNC
 
 ADPCM 多重再生ドライバ PCM8A.X の trap #2 サービスを呼び出す
-外部関数。31 関数 (MPCM 系含む)。
+外部関数。PCM8 系 (チャンネル発音・一時停止・モード変更など) と
+MPCM 系 (キー発音・音量・PAN・効果音など) の両方を含みます。
 
 - `PCM8A.FNC` — 本体
 - `PCM8A.s` / `fdef.h` — ソース
@@ -32,15 +56,16 @@ ADPCM 多重再生ドライバ PCM8A.X の trap #2 サービスを呼び出す
 - `PCM8A_manual_sjis.txt` — マニュアル (Shift_JIS、実機用)
 - `p8test.bas` — ぺけ-BASIC 動作確認プログラム
 
-使い方: PCM8A.X を常駐させ、xb.cnf / kob.cnf に `FUNC=PCM8A`
-を追加してください。詳細はマニュアル参照。
+必要環境: PCM8A.X 常駐。
+PCM8A.X 改造版: https://github.com/kg68k/pcm8a
 
 ### net/ — NET.FNC
 
 TCP/IP ドライバ (計測技研 inetd.x 互換 API。イーサネット
-じょい君用 joynetd.x 等) を呼び出す外部関数。v0.3、実機検証済み。
+じょい君用 joynetd.x 等) を呼び出す外部関数。v0.3。
 関数は tientry() / ticall() / ticallv() の 3 つで、ドライバの
-全コマンドを汎用的に呼び出します。
+全コマンドをコマンドコードと引数配列で汎用的に呼び出します。
+BASIC からソケット通信 (UDP/TCP) と名前解決 (DNS) が行えます。
 
 - `NET.FNC` — 本体
 - `netfnc.c` — ソース
@@ -50,8 +75,7 @@ TCP/IP ドライバ (計測技研 inetd.x 互換 API。イーサネット
 - `ntpsync.bas` — SNTP 時刻同期サンプル (実機検証済み)
 - `httpget.bas` — HTTP GET サンプル (実機検証済み)
 
-使い方: TCP/IP ドライバを常駐させ、xb.cnf / kob.cnf に
-`FUNC=NET` を追加してください。詳細はマニュアル参照。
+必要環境: TCP/IP ドライバ (joynetd.x 等) 常駐。
 
 ## ビルド
 
@@ -61,8 +85,12 @@ PCM8A.s は doscall.mac / iocscall.mac / fefunc.h も必要です
 
 ## 注意
 
-- PIlib.x / PCM8A.X 本体は含まれていません。各配布元から
-  入手してください。
-  - ras68k-ext: http://opmregisters.web.fc2.com/ras68k/
-  - PCM8A.X 改造版: https://github.com/kg68k/pcm8a
+- PIlib.x / PCM8A.X / TCP/IP ドライバ本体は含まれていません。
+  各配布元から入手してください。
 - .bas / .kob ファイルは Shift_JIS です。
+- 無保証です。十分なテストを行っていない部分があるため、
+  不具合があるかもしれません。
+
+## 作者
+
+ShirohSuzuki
