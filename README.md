@@ -10,7 +10,7 @@ X-BASIC 系共通の .FNC 形式なので、ぺけ-BASIC でも Ko-BASIC でも
 | フォルダ | 関数ファイル | 対象 | 関数数 | 状態 |
 |---|---|---|---|---|
 | `pilib/` | PILIB.FNC | ras68k-ext / PIlib.x | 23 | 実機確認済み |
-| `pcm8a/` | PCM8A.FNC | PCM8A.X (MPCM 含む) | 31 | XEiJ確認済み |
+| `pcm8a/` | PCM8A.FNC | PCM8A.X (MPCM 含む) | 31 | 実機確認済み |
 | `net/` | NET.FNC | TCP/IP ドライバ (joynetd.x 等) | 3 | 実機検証済み |
 
 ## 使い方 (共通)
