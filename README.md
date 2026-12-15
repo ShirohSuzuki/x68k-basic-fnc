@@ -11,7 +11,7 @@ X-BASIC 系共通の .FNC 形式なので、ぺけ-BASIC でも Ko-BASIC でも
 |---|---|---|---|---|
 | `pilib/` | PILIB.FNC | ras68k-ext / PIlib.x | 23 | 実機確認済み |
 | `pcm8a/` | PCM8A.FNC | PCM8A.X (MPCM 含む) | 31 | 実機確認済み |
-| `net/` | NET.FNC | TCP/IP ドライバ (joynetd.x 等) | 3 | 実機検証済み |
+| `net/` | NET.FNC | TCP/IP ドライバ (joynetd.x / hfsnet) | 3 | 実機・XEiJ検証済み |
 
 ## 使い方 (共通)
 
@@ -62,7 +62,12 @@ PCM8A.X 改造版: https://github.com/kg68k/pcm8a
 ### net/ — NET.FNC
 
 TCP/IP ドライバ (計測技研 inetd.x 互換 API。イーサネット
-じょい君用 joynetd.x 等) を呼び出す外部関数。v0.3。
+じょい君用 joynetd.x、XEiJ 用 hfsnet) を呼び出す外部関数。v0.3。
+hfsnet (https://github.com/renatus-novus-x/hfsnet) では
+XEiJ 0.26.12.08 で動作確認済みで、エミュレータ上でも
+ソケット通信と名前解決が使えます。ドライバごとの差異
+(joynetd の gethostbyname は etc/hosts のみ、hfsnet は
+実DNS解決だが res_query 未実装) はマニュアル第6章参照。
 関数は tientry() / ticall() / ticallv() の 3 つで、ドライバの
 全コマンドをコマンドコードと引数配列で汎用的に呼び出します。
 BASIC からソケット通信 (UDP/TCP) と名前解決 (DNS) が行えます。
@@ -72,10 +77,11 @@ BASIC からソケット通信 (UDP/TCP) と名前解決 (DNS) が行えます�
 - `NETFNC-REF.txt` — リファレンスマニュアル (UTF-8)
 - `NETFNC-REF_sjis.txt` — マニュアル (Shift_JIS、実機用)
 - `netfnc_test.bas` — 動作確認プログラム
-- `ntpsync.bas` — SNTP 時刻同期サンプル (実機検証済み)
-- `httpget.bas` — HTTP GET サンプル (実機検証済み)
+- `ntpsync.bas` — SNTP 時刻同期サンプル v0.5 (実機・XEiJ検証済み)
+- `httpget.bas` — HTTP GET サンプル v0.2 (v0.1 は実機検証済み。
+  v0.2 の gethostbyname 経路は確認中)
 
-必要環境: TCP/IP ドライバ (joynetd.x 等) 常駐。
+必要環境: TCP/IP ドライバ (joynetd.x / hfsnet) 常駐。
 
 ## ビルド
 
