@@ -1,6 +1,7 @@
-/* httpget.bas v0.1 - pure-BASIC HTTP GET via NET.FNC
+/* httpget.bas v0.2 - pure-BASIC HTTP GET via NET.FNC
 /* prereq: joynetd.x resident; FUNC=NET and FUNC=IOCSFNC in xb.cnf
-/* flow: name lookup (same DNS fallback as ntpsync.bas v0.4)
+/* flow: name lookup (same DNS fallback as ntpsync.bas v0.5)
+/* v0.2: hostent IP needs triple lpeek (same fix as ntpsync v0.5)
 /*   -> TCP socket(24) -> connect(28) -> write_s(30) -> read_s(29)
 /*   -> close(33). HTTP/1.0 so the server closes at end of body.
 /* target: example.com:80 / - prints the HTTP status and the body
@@ -38,7 +39,7 @@ if dns=0 then {
 }
 ip=0
 hp=ticall(53,hn)
-if hp<>0 then ip=lpeek(lpeek(hp+16))
+if hp<>0 then ip=lpeek(lpeek(lpeek(hp+16)))
 if ip=0 then {
   /* res_query(19): args {name, class=1, type=1(A), buf, buflen} */
   print "not in hosts - DNS res_query"

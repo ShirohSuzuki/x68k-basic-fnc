@@ -288,8 +288,12 @@ TCP/IPドライバを直接呼び出すための外部関数である。
 
 戻り値  hostent 構造体へのポインタ。0=引けなかった
 
-備考    IPアドレスは lpeek(lpeek(hp+16))
-        で始まる4バイト(IOCSFNC の lpeek 使用)。
+備考    IPアドレスは lpeek(lpeek(lpeek(hp+16)))
+        の4バイト(IOCSFNC の lpeek 使用)。
+        hp+16 は h_addr_list(char**)で、
+        その先頭要素(char*)の指す先が
+        IPアドレス本体であるため、lpeek は
+        3段必要である。
         構造体の寿命はドライバ側の都合で変わるので、戻り値は
         呼び出し直後に読むこと。
         joynetd の本コマンドは etc/hosts の
@@ -541,5 +545,13 @@ joynetd.x、ぺけ-BASIC の環境で行った。
           (ntpsync.bas)、第10章(免責と問い合わせ先)、
           第11章(開発環境)を追記。ライブラリ本体は
           v0.3 のまま無変更
+
+  2026-12-16 gethostbyname の備考を訂正。
+          IPアドレスの読み出しは lpeek 2段
+          ではなく3段(lpeek(lpeek(lpeek(
+          hp+16))))が正しい。hfsnet 上で
+          ntpsync.bas がポインタ値をIPと
+          誤読したことで判明。ライブラリ
+          本体は v0.3 のまま無変更
 
   設計の詳細は NETFNC.md(設計メモ)を参照。

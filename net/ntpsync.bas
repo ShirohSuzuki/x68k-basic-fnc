@@ -1,8 +1,10 @@
-/* ntpsync.bas v0.4 - pure-BASIC SNTP time sync via NET.FNC
+/* ntpsync.bas v0.5 - pure-BASIC SNTP time sync via NET.FNC
 /* prereq: joynetd.x resident; FUNC=NET and FUNC=IOCSFNC in xb.cnf
 /* name lookup: gethostbyname(53) first - but joynetd's 53 only
 /*   searches etc/hosts, so on a miss this falls back to a real
 /*   DNS query via res_query(19) and parses the answer itself
+/* v0.5: hostent IP needs triple lpeek (h_addr_list is char**);
+/*   v0.4 read the pointer itself as the IP (found via hfsnet)
 /* time: socket(24) -> sendto(32) -> recvfrom(31) -> close(33)
 /* note: recvfrom waits for the reply; break with CTRL+C if stuck
 int te,hp,ip,fd,rc,n,i,p,q,b,anc,k,rdl,dp,dns
@@ -34,7 +36,7 @@ if dns=0 then {
 hn(0)=&H6E74702E:hn(1)=&H6E696374:hn(2)=&H2E6A7000
 ip=0
 hp=ticall(53,hn)
-if hp<>0 then ip=lpeek(lpeek(hp+16))
+if hp<>0 then ip=lpeek(lpeek(lpeek(hp+16)))
 if ip=0 then {
   /* res_query(19): args {name, class=1, type=1(A), buf, buflen} */
   print "not in hosts - DNS res_query"
