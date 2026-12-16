@@ -12,6 +12,7 @@ X-BASIC 系共通の .FNC 形式なので、ぺけ-BASIC でも Ko-BASIC でも
 | `pilib/` | PILIB.FNC | ras68k-ext / PIlib.x | 23 | 実機確認済み |
 | `pcm8a/` | PCM8A.FNC | PCM8A.X (MPCM 含む) | 31 | 実機確認済み |
 | `net/` | NET.FNC | TCP/IP ドライバ (joynetd.x / hfsnet) | 3 | 実機・XEiJ検証済み |
+| `mem/` | MEM.FNC | メモリ⇔文字列変換 | 8 | XEiJ確認済み・実機確認待ち |
 
 ## 使い方 (共通)
 
@@ -83,11 +84,30 @@ BASIC からソケット通信 (UDP/TCP) と名前解決 (DNS) が行えます�
 
 必要環境: TCP/IP ドライバ (joynetd.x / hfsnet) 常駐。
 
+### mem/ — MEM.FNC
+
+メモリと文字列の変換を行う外部関数。v0.1。
+mempoke/mempokz (文字列をメモリへ書く)、mempeek/mempeekz
+(メモリを文字列で読む、255上限)、memcpy (重なり可)、
+memset、memfind、memlen の 8 関数。
+XEiJ 0.26.12.08 で memtest.bas 01〜13 全 PASS 確認済み
+(2026-12-16)。実機確認は待ち。
+
+- `MEM.FNC` — 本体
+- `memfnc.s` / `memfnc.c` — ソース
+- `MEMFNC-REF.txt` — リファレンスマニュアル (UTF-8)
+- `MEMFNC-REF_sjis.txt` — マニュアル (Shift_JIS、実機用)
+- `memtest.bas` — 動作確認プログラム
+
+必要環境: なし (常駐ドライバ不要)。xb.cnf に `FUNC=MEM`。
+
 ## ビルド
 
 ソースは HAS060.X + hlk301.x でアセンブル・リンクします。
 PCM8A.s は doscall.mac / iocscall.mac / fefunc.h も必要です
 (各自の環境のものを使用してください)。
+NET.FNC / MEM.FNC は m68k-xelf-gcc (elf2x68k) でビルドします
+(例: `m68k-xelf-gcc -o MEM.FNC memfnc.s memfnc.c`)。
 
 ## 注意
 
