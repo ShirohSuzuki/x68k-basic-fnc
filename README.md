@@ -79,8 +79,8 @@ BASIC からソケット通信 (UDP/TCP) と名前解決 (DNS) が行えます�
 - `NETFNC-REF_sjis.txt` — マニュアル (Shift_JIS、実機用)
 - `netfnc_test.bas` — 動作確認プログラム
 - `ntpsync.bas` — SNTP 時刻同期サンプル v0.5 (実機・XEiJ検証済み)
-- `httpget.bas` — HTTP GET サンプル v0.2 (v0.1 は実機検証済み。
-  v0.2 の gethostbyname 経路は確認中)
+- `httpget.bas` — HTTP GET サンプル v0.2 (v0.1 実機検証済み、
+  v0.2 は XEiJ + hfsnet で検証済み 2026-12-16)
 
 必要環境: TCP/IP ドライバ (joynetd.x / hfsnet) 常駐。
 
