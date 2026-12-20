@@ -12,7 +12,7 @@ X-BASIC 系共通の .FNC 形式なので、ぺけ-BASIC でも Ko-BASIC でも
 | `pilib/` | PILIB.FNC | ras68k-ext / PIlib.x | 23 | 実機確認済み |
 | `pcm8a/` | PCM8A.FNC | PCM8A.X (MPCM 含む) | 31 | 実機確認済み |
 | `net/` | NET.FNC | TCP/IP ドライバ (joynetd.x / hfsnet) | 3 | 実機・XEiJ検証済み |
-| `mem/` | MEM.FNC | メモリ⇔文字列変換 | 8 | XEiJ確認済み・実機確認待ち |
+| `mem/` | MEM.FNC | メモリ⇔文字列変換 | 8 | 実機確認済み |
 
 ## 使い方 (共通)
 
@@ -91,7 +91,7 @@ mempoke/mempokz (文字列をメモリへ書く)、mempeek/mempeekz
 (メモリを文字列で読む、255上限)、memcpy (重なり可)、
 memset、memfind、memlen の 8 関数。
 XEiJ 0.26.12.08 で memtest.bas 01〜13 全 PASS 確認済み
-(2026-12-16)。実機確認は待ち。
+(2026-12-16)。実機でも確認済み (2026-12-20)。
 
 - `MEM.FNC` — 本体
 - `memfnc.s` / `memfnc.c` — ソース
